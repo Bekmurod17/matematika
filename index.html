@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HEMIS Oliy Ta'lim Boshqaruv Tizimi (Kengaytirilgan Milliy Prototip)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="theme-hemis-v2">
+
+  <!-- ========================================================
+       1. HEMIS LOGIN SAHIFASI (Avtorizatsiya va Rolga Kirish)
+       ======================================================== -->
+  <div id="loginOverlay" class="login-screen-wrapper">
+    <div class="login-card">
+      <div class="login-emblem-header">
+        <div class="emblem-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <h1 class="login-title">HEMIS OTM</h1>
+        <p class="login-sub">Oliy ta'lim jarayonlarini boshqarish axborot tizimi</p>
+      </div>
+
+      <!-- Tezkor rol orqali kirish (O'quv loyihasi uchun qulaylik) -->
+      <div class="demo-role-picker">
+        <div class="demo-picker-title">
+          <span>⚡ Shaxsiy kabinetni tanlang (Kirish):</span>
+        </div>
+        <div class="role-grid-buttons">
+          <button type="button" class="btn-role-quick" onclick="quickLogin('student')">
+            <span class="role-quick-icon">🎓</span>
+            <div>
+              <div class="role-quick-name">Talaba</div>
+              <small>Dars jadvali, topshiriqlar, baholar</small>
+            </div>
+          </button>
+
+          <button type="button" class="btn-role-quick" onclick="quickLogin('teacher')">
+            <span class="role-quick-icon">👨‍🏫</span>
+            <div>
+              <div class="role-quick-name">O'qituvchi</div>
+              <small>Topshiriq berish va baholash</small>
+            </div>
+          </button>
+
+          <button type="button" class="btn-role-quick" onclick="quickLogin('registrar')">
+            <span class="role-quick-icon">🏛️</span>
+            <div>
+              <div class="role-quick-name">O'quv bo'limi (Dispetcher)</div>
+              <small>Dars jadvalini shakllantiruvchi</small>
+            </div>
+          </button>
+
+          <button type="button" class="btn-role-quick" onclick="quickLogin('department_head')">
+            <span class="role-quick-icon">🏢</span>
+            <div>
+              <div class="role-quick-name">Kafedra mudiri</div>
+              <small>O'qituvchilar va yuklama nazorati</small>
+            </div>
+          </button>
+
+          <button type="button" class="btn-role-quick" onclick="quickLogin('vice_dean')">
+            <span class="role-quick-icon">⚖️</span>
+            <div>
+              <div class="role-quick-name">Dekan muovini (Yoshlar/O'quv)</div>
+              <small>Davomat (NB) va talaba arizalari</small>
+            </div>
+          </button>
+
+          <button type="button" class="btn-role-quick" onclick="quickLogin('dean')">
+            <span class="role-quick-icon">👑</span>
+            <div>
+              <div class="role-quick-name">Fakultet Dekani</div>
+              <small>Umumiy boshqaruv paneli (Dashboard)</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Oddiy Login/Parol formasi -->
+      <form id="loginForm" class="login-standard-form">
+        <div class="login-divider"><span>yoki Login/Parol orqali kiring</span></div>
+        <div class="form-group-mb">
+          <label for="loginUsername">Login (Foydalanuvchi nomi)</label>
+          <input type="text" id="loginUsername" placeholder="Masalan: talaba yoki dekan" required>
+        </div>
+        <div class="form-group-mb">
+          <label for="loginPassword">Parol</label>
+          <input type="password" id="loginPassword" value="12345" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Tizimga kirish</button>
+      </form>
+
+      <div class="login-footer-hint">
+        💡 O'quv prototipi: Har qanday foydalanuvchi paroli: <code>12345</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       2. ASOSIY HEMIS DASTUR INTERFEYSI (Tizimga kirgandan so'ng)
+       ======================================================== -->
+  <div id="appContainer" class="hemis-app-layout hidden">
+
+    <!-- CHAP YON MENYU (SIDEBAR) -->
+    <aside class="hemis-sidebar" id="hemisSidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          <span class="sidebar-logo-text">HEMIS OTM</span>
+        </div>
+      </div>
+
+      <!-- Foydalanuvchi roliga mos menyu bandlari -->
+      <div class="sidebar-nav-list" id="sidebarNavList">
+        <!-- JS orqali har bir rol uchun alohida menyu generatsiya qilinadi -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-role-badge" id="sidebarRoleLabel">
+          Rol: Yuklanmoqda...
+        </div>
+      </div>
+    </aside>
+
+    <!-- O'NG TOMONDAGI ASOSIY QISM (HEADER + SAHIFALAR) -->
+    <div class="hemis-main-view">
+      
+      <!-- YUQORI TOPBAR -->
+      <header class="hemis-app-header">
+        <div class="header-left">
+          <div class="institution-name">
+            <strong>TOSHKENT DAVLAT TEXNIKA UNIVERSITETI</strong>
+            <span class="semester-tag">2026–2027 o'quv yili (Kuzgi semestr)</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Profil va Chiqish tugmasi -->
+          <div class="user-chip-panel">
+            <div class="user-avatar" id="headerUserAvatar">U</div>
+            <div class="user-meta-info">
+              <div class="user-meta-name" id="headerUserName">Foydalanuvchi</div>
+              <div class="user-meta-role" id="headerUserRole">Rol</div>
+            </div>
+            <button class="btn btn-outline btn-logout" onclick="logoutUser()" title="Tizimdan chiqish">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Chiqish
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- SAHIFALAR BLOKI (VIEWS) -->
+      <main class="hemis-page-content">
+
+        <!-- ==============================================
+             A. DARS JADVALI SAHIFASI
+             ============================================== -->
+        <section id="view-jadval" class="app-view active">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">📅 Dars mashg'ulotlari jadvali</h2>
+              <p class="view-sub" id="jadvalRoleSub">Haftalik o'quv darslari, auditoriyalar va o'qituvchilar taqsimoti</p>
+            </div>
+
+            <!-- O'QUV BO'LIMI XODIMI UCHUN AMALLAR (Boshqa rollarga ko'rinmaydi!) -->
+            <div id="registrarExclusiveControls" class="view-action-group hidden">
+              <button class="btn btn-primary" onclick="openLessonModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Yangi dars qo'yish
+              </button>
+              <button class="btn btn-outline" onclick="loadCurriculumTemplate()">
+                🏛️ O'quv rejasini yuklash
+              </button>
+              <button class="btn btn-danger-outline" onclick="clearFullSchedule()">
+                🗑 Jadvalni tozalash
+              </button>
+            </div>
+          </div>
+
+          <!-- Guruh va kun filtri -->
+          <div class="filter-strip">
+            <div class="group-select-box">
+              <label for="scheduleGroupSelect">Akademik guruh:</label>
+              <select id="scheduleGroupSelect" class="form-select">
+                <option value="611-20 DI">611-20 DI (Dasturiy injiniring)</option>
+                <option value="941-21 AT">941-21 AT (Axborot texnologiyalari)</option>
+              </select>
+            </div>
+            <div class="days-pills-row" id="daysPillsRow"></div>
+          </div>
+
+          <!-- Kunlik statistika banneri -->
+          <div class="day-stats-box" id="dayStatsBox">
+            <div>
+              <span class="cal-badge">📅</span>
+              <strong id="dayStatsTitle">Dushanba</strong>
+            </div>
+            <div class="day-stats-counter" id="dayStatsCounter">...</div>
+          </div>
+
+          <!-- Dars kartalari -->
+          <div class="lessons-deck" id="lessonsDeck"></div>
+        </section>
+
+        <!-- ==============================================
+             B. TOPSHIRIQLAR VA MUSTAQIL ISHLAR
+             ============================================== -->
+        <section id="view-topshiriqlar" class="app-view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">📝 O'quv topshiriqlari va Mustaqil ishlar</h2>
+              <p class="view-sub">O'qituvchilar topshiriq yuklaydi, talabalar javob topshiradi va muddat nazorat qilinadi</p>
+            </div>
+
+            <!-- Faqat O'qituvchi yangi topshiriq yarata oladi -->
+            <div id="teacherExclusiveControls" class="view-action-group hidden">
+              <button class="btn btn-primary" onclick="toggleTaskCreateCard()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Yangi topshiriq e'lon qilish
+              </button>
+            </div>
+          </div>
+
+          <!-- Yangi topshiriq formasi (O'qituvchi) -->
+          <div class="card form-create-card hidden" id="taskCreateBox">
+            <div class="card-head-bar">
+              <h3 class="card-title">👨‍🏫 Yangi amaliy/mustaqil topshiriq yaratish</h3>
+              <button class="btn-close-card" onclick="toggleTaskCreateCard()">&times;</button>
+            </div>
+            <form id="createTaskFullForm" class="standard-form">
+              <div class="form-row-2">
+                <div class="field-item">
+                  <label for="taskSubj">Fan nomi <span class="req">*</span></label>
+                  <input type="text" id="taskSubj" placeholder="Masalan: Veb dasturlash texnologiyalari" required>
+                </div>
+                <div class="field-item">
+                  <label for="taskMax">Maksimal ball <span class="req">*</span></label>
+                  <input type="number" id="taskMax" value="100" min="1" max="100" required>
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field-item">
+                  <label for="taskName">Topshiriq nomi / mavzusi <span class="req">*</span></label>
+                  <input type="text" id="taskName" placeholder="Masalan: 1-amaliy ish: Responsive portal" required>
+                </div>
+                <div class="field-item">
+                  <label for="taskDead">Topshirish muddati (Sana va soat) <span class="req">*</span></label>
+                  <input type="datetime-local" id="taskDead" required>
+                </div>
+              </div>
+              <div class="field-item">
+                <label for="taskDesc">Batafsil talablar <span class="req">*</span></label>
+                <textarea id="taskDesc" rows="3" placeholder="Talaba bajarishi kerak bo'lgan barcha vazifalar..." required></textarea>
+              </div>
+              <div class="form-actions-right">
+                <button type="submit" class="btn btn-success">E'lon qilish</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleTaskCreateCard()">Bekor qilish</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Topshiriqlar oqimi -->
+          <div class="tasks-deck" id="tasksDeck"></div>
+        </section>
+
+        <!-- ==============================================
+             C. REYTING DAFTARCHASI / BAHOLAR JURNALI
+             ============================================== -->
+        <section id="view-baholar" class="app-view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">📊 Baholar jurnali va Reyting daftarchasi</h2>
+              <p class="view-sub">HEMIS tizimi o'zlashtirish nazorati: Joriy, Oraliq va Yakuniy nazoratlar</p>
+            </div>
+            <div class="gpa-pill">
+              O'rtacha o'zlashtirish (GPA): <strong>4.82 ball</strong>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="responsive-table">
+              <table class="hemis-data-table">
+                <thead>
+                  <tr>
+                    <th>T/r</th>
+                    <th>Fan nomi</th>
+                    <th>O'qituvchi</th>
+                    <th>Mashg'ulot turi</th>
+                    <th>Joriy nazorat</th>
+                    <th>Oraliq nazorat</th>
+                    <th>Yakuniy nazorat</th>
+                    <th>Jami ball</th>
+                    <th>Baho</th>
+                  </tr>
+                </thead>
+                <tbody id="journalTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             D. DAVOMAT VA NB (QOLDIRILGAN SOATLAR) MONITORINGI
+             ============================================== -->
+        <section id="view-davomat" class="app-view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">⏱️ Davomat va Qoldirilgan soatlar (NB) nazorati</h2>
+              <p class="view-sub">O'zbekiston OTMlari me'yori: 74 soatdan ortiq dars qoldirilsa avtomatik ogohlantirish</p>
+            </div>
+            <div id="attendanceWarningBadge" class="status-safe-badge">
+              ✔ Davomat holati: Qoniqarli
+            </div>
+          </div>
+
+          <div class="attendance-grid-cards">
+            <div class="stat-box-card">
+              <div class="stat-num text-primary" id="statTotalHours">320 soat</div>
+              <div class="stat-caption">Jami o'tilgan darslar</div>
+            </div>
+            <div class="stat-box-card">
+              <div class="stat-num text-success" id="statAttendedHours">306 soat</div>
+              <div class="stat-caption">Qatnashgan soatlari</div>
+            </div>
+            <div class="stat-box-card">
+              <div class="stat-num text-danger" id="statAbsenceHours">14 soat (NB)</div>
+              <div class="stat-caption">Qoldirilgan soatlar (NB)</div>
+            </div>
+            <div class="stat-box-card">
+              <div class="stat-num text-info" id="statPercentage">95.6%</div>
+              <div class="stat-caption">Davomat ko'rsatkichi</div>
+            </div>
+          </div>
+
+          <div class="table-card mt-4">
+            <div class="card-head-bar">
+              <h3 class="card-title">Fanlar kesimida dars qoldirishlar tahlili</h3>
+            </div>
+            <div class="responsive-table">
+              <table class="hemis-data-table">
+                <thead>
+                  <tr>
+                    <th>Fan nomi</th>
+                    <th>Jami yuklama</th>
+                    <th>Qatnashgan</th>
+                    <th>Sababli (soat)</th>
+                    <th>Sababsiz (soat)</th>
+                    <th>Holat</th>
+                  </tr>
+                </thead>
+                <tbody id="attendanceTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             E. TALABA ARIZALARI VA MA'LUMOTNOMALARI
+             ============================================== -->
+        <section id="view-arizalar" class="app-view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">📄 Elektron arizalar va Tibbiy ma'lumotnomalar</h2>
+              <p class="view-sub">Dars qoldirish sababini tasdiqlash uchun Dekanatga elektron ariza yuborish</p>
+            </div>
+            <!-- Talaba yangi ariza yozishi mumkin -->
+            <button id="btnNewApp" class="btn btn-primary" onclick="openApplicationModal()">
+              ➕ Yangi ariza yuborish
+            </button>
+          </div>
+
+          <div class="table-card">
+            <div class="responsive-table">
+              <table class="hemis-data-table">
+                <thead>
+                  <tr>
+                    <th>Ariza №</th>
+                    <th>Talaba</th>
+                    <th>Mavzu / Sabab</th>
+                    <th>Qoldirilgan sana oralig'i</th>
+                    <th>Yuborilgan vaqt</th>
+                    <th>Holat</th>
+                    <th>Dekanat xulosasi</th>
+                  </tr>
+                </thead>
+                <tbody id="applicationsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             F. KAFEDRA MUDIRI KABINETI
+             ============================================== -->
+        <section id="view-kafedra" class="app-view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">🏢 Kafedra mudiri boshqaruv paneli</h2>
+              <p class="view-sub">“Dasturiy injiniring” kafedrasi professor-o'qituvchilari va o'quv yuklamalari</p>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="card-head-bar">
+              <h3 class="card-title">Kafedra o'qituvchilari va yuklama taqsimoti</h3>
+            </div>
+            <div class="responsive-table">
+              <table class="hemis-data-table">
+                <thead>
+                  <tr>
+                    <th>O'qituvchi F.I.SH</th>
+                    <th>Lavozimi / Ilmiy darajasi</th>
+                    <th>Biriktirilgan fanlar</th>
+                    <th>Yillik o'quv yuklamasi</th>
+                    <th>O'zlashtirish reytingi</th>
+                  </tr>
+                </thead>
+                <tbody id="departmentTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             G. DEKANAT BOSHQARUV PANELI (DEKAN & ZAM DEKAN)
+             ============================================== -->
+        <section id="view-dekanat" class="app-view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">👑 Fakultet Dekanati Analitik Paneli (Dashboard)</h2>
+              <p class="view-sub">Kompyuter injiniringi fakulteti umumiy o'quv va intizomiy ko'rsatkichlari</p>
+            </div>
+          </div>
+
+          <div class="attendance-grid-cards">
+            <div class="stat-box-card">
+              <div class="stat-num text-primary">1 240</div>
+              <div class="stat-caption">Jami talabalar soni</div>
+            </div>
+            <div class="stat-box-card">
+              <div class="stat-num text-success">86.4%</div>
+              <div class="stat-caption">Fakultet o'zlashtirish ko'rsatkichi</div>
+            </div>
+            <div class="stat-box-card">
+              <div class="stat-num text-info">94.8%</div>
+              <div class="stat-caption">Umumiy davomat ko'rsatkichi</div>
+            </div>
+            <div class="stat-box-card">
+              <div class="stat-num text-danger">12 nafar</div>
+              <div class="stat-caption">74 soatdan oshgan xavf guruhidagi talabalar</div>
+            </div>
+          </div>
+
+          <div class="table-card mt-4">
+            <div class="card-head-bar">
+              <h3 class="card-title">Akademik guruhlar bo'yicha tahliliy reyting</h3>
+            </div>
+            <div class="responsive-table">
+              <table class="hemis-data-table">
+                <thead>
+                  <tr>
+                    <th>Guruh</th>
+                    <th>Talabalar</th>
+                    <th>Yo'nalish</th>
+                    <th>O'rtacha GPA</th>
+                    <th>Davomat %</th>
+                    <th>Holat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>611-20 DI</strong></td>
+                    <td>26 nafar</td>
+                    <td>Dasturiy injiniring</td>
+                    <td><span class="score-badge score-high">4.82</span></td>
+                    <td>95.6%</td>
+                    <td><span class="badge-safe">Namunali</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>941-21 AT</strong></td>
+                    <td>28 nafar</td>
+                    <td>Axborot texnologiyalari</td>
+                    <td><span class="score-badge score-medium">4.15</span></td>
+                    <td>92.1%</td>
+                    <td><span class="badge-safe">Qoniqarli</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>512-22 KIF</strong></td>
+                    <td>25 nafar</td>
+                    <td>Kiberxavfsizlik muhandisligi</td>
+                    <td><span class="score-badge score-high">4.60</span></td>
+                    <td>96.0%</td>
+                    <td><span class="badge-safe">Namunali</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             H. LOYIHA HAQIDA VA MUALLIF
+             ============================================== -->
+        <section id="view-haqida" class="app-view">
+          <div class="about-hero-box">
+            <div class="hero-tag">Milliy Ta'lim Tizimi</div>
+            <h2 class="hero-heading">HEMIS (Higher Education Management Information System)</h2>
+            <p class="hero-desc">
+              O'zbekiston Respublikasi Oliy ta'lim, fan va innovatsiyalar vazirligi tomonidan 
+              barcha OTMlarda joriy etilgan axborot tizimining kengaytirilgan o'quv modeli.
+            </p>
+          </div>
+
+          <div class="info-dual-grid">
+            <div class="card info-unit">
+              <h3 class="card-title">🔐 Iyerarxik rollar va kirish huquqlari</h3>
+              <ul class="checklist">
+                <li><strong>Talaba:</strong> Faqat o'z guruhi darslarini ko'radi, topshiriqlarni yuklaydi, baholarini va NB (davomat) soatlarini tahlil qiladi. O'qituvchi yoki jadvalga aralasha olmaydi.</li>
+                <li><strong>O'qituvchi:</strong> Topshiriq beradi, talaba javoblarini tekshiradi, ball va taqriz qo'yadi.</li>
+                <li><strong>O'quv bo'limi:</strong> Dars jadvalini shakllantiruvchi yagona vakolatli xodim!</li>
+                <li><strong>Kafedra mudiri:</strong> O'qituvchilar yuklamasi va fanlar sifatini nazorat qiladi.</li>
+                <li><strong>Dekan muovini:</strong> Davomatni (74 soatdan oshish xavfini) va talabalar arizalarini tasdiqlaydi.</li>
+                <li><strong>Dekan:</strong> Fakultet umumiy tahlili, guruhlar reytingi va talabalar safini monitoring qiladi.</li>
+              </ul>
+            </div>
+
+            <div class="card info-unit author-unit">
+              <h3 class="card-title">👤 Muallif va guruh ma'lumotlari</h3>
+              <div class="author-details-box">
+                <div class="detail-line">
+                  <span>Talaba (Muallif):</span>
+                  <span class="badge-author">[Ism Familiya]</span>
+                </div>
+                <div class="detail-line">
+                  <span>Guruh:</span>
+                  <span class="badge-author">[Guruh]</span>
+                </div>
+                <div class="detail-line">
+                  <span>OTM nomi:</span>
+                  <span>[Toshkent Davlat Texnika Universiteti]</span>
+                </div>
+                <div class="detail-line">
+                  <span>Yo'nalish:</span>
+                  <span>Dasturiy injiniring / Axborot texnologiyalari</span>
+                </div>
+                <div class="detail-line">
+                  <span>O'quv yili:</span>
+                  <span>2026–2027 (Kuzgi semestr)</span>
+                </div>
+              </div>
+              <p class="edit-note">
+                💡 Ushbu ma'lumotlarni o'zingizga moslash uchun <code>index.html</code> faylining tegishli qatorlarini tahrirlashingiz mumkin.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       3. MODALLAR (O'QUV BO'LIMI DARS QO'YISH, BAHOLASH, ARIZA)
+       ======================================================== -->
+  
+  <!-- Dars qo'yish modali (Faqat O'quv bo'limi) -->
+  <div class="modal-backdrop hidden" id="lessonModal">
+    <div class="modal-window">
+      <div class="modal-head">
+        <h3 class="modal-title" id="lessonModalTitle">🏛️ Yangi dars mashg'ulotini biriktirish</h3>
+        <button class="modal-x" onclick="closeLessonModal()">&times;</button>
+      </div>
+      <form id="lessonModalForm" class="modal-form-content">
+        <input type="hidden" id="lessonEditId">
+        <div class="form-row-2">
+          <div class="field-item">
+            <label for="lessonGroup">Akademik guruh <span class="req">*</span></label>
+            <select id="lessonGroup" required>
+              <option value="611-20 DI">611-20 DI</option>
+              <option value="941-21 AT">941-21 AT</option>
+            </select>
+          </div>
+          <div class="field-item">
+            <label for="lessonDay">Hafta kuni <span class="req">*</span></label>
+            <select id="lessonDay" required>
+              <option value="Dushanba">Dushanba</option>
+              <option value="Seshanba">Seshanba</option>
+              <option value="Chorshanba">Chorshanba</option>
+              <option value="Payshanba">Payshanba</option>
+              <option value="Juma">Juma</option>
+              <option value="Shanba">Shanba</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field-item">
+            <label for="lessonPair">Para raqami <span class="req">*</span></label>
+            <select id="lessonPair" required>
+              <option value="1">1-para (08:30 - 09:50)</option>
+              <option value="2">2-para (10:00 - 11:20)</option>
+              <option value="3">3-para (11:30 - 12:50)</option>
+              <option value="4">4-para (13:30 - 14:50)</option>
+              <option value="5">5-para (15:00 - 16:20)</option>
+            </select>
+          </div>
+          <div class="field-item">
+            <label for="lessonType">Mashg'ulot turi <span class="req">*</span></label>
+            <select id="lessonType" required>
+              <option value="Ma'ruza">Ma'ruza</option>
+              <option value="Amaliyot">Amaliyot</option>
+              <option value="Laboratoriya">Laboratoriya</option>
+              <option value="Seminar">Seminar</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field-item">
+            <label for="lessonStartTime">Boshlanish vaqti <span class="req">*</span></label>
+            <input type="time" id="lessonStartTime" value="08:30" required>
+          </div>
+          <div class="field-item">
+            <label for="lessonEndTime">Tugash vaqti <span class="req">*</span></label>
+            <input type="time" id="lessonEndTime" value="09:50" required>
+          </div>
+        </div>
+        <div class="field-item">
+          <label for="lessonSubject">Fan nomi <span class="req">*</span></label>
+          <input type="text" id="lessonSubject" placeholder="Masalan: Veb dasturlash texnologiyalari" required>
+        </div>
+        <div class="form-row-2">
+          <div class="field-item">
+            <label for="lessonTeacher">O'qituvchi <span class="req">*</span></label>
+            <input type="text" id="lessonTeacher" placeholder="Masalan: Dots. A. Karimov" required>
+          </div>
+          <div class="field-item">
+            <label for="lessonRoom">Auditoriya / Bino <span class="req">*</span></label>
+            <input type="text" id="lessonRoom" placeholder="Masalan: 304-auditoriya" required>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" onclick="closeLessonModal()">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Jadvalga saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- O'qituvchi baholash modali -->
+  <div class="modal-backdrop hidden" id="gradeModal">
+    <div class="modal-window">
+      <div class="modal-head">
+        <h3 class="modal-title">⭐ Talaba javobini tekshirish va baholash</h3>
+        <button class="modal-x" onclick="closeGradeModal()">&times;</button>
+      </div>
+      <form id="gradeModalForm" class="modal-form-content">
+        <input type="hidden" id="gradeTaskId">
+        <div class="field-item">
+          <label>Talaba topshirgan javob:</label>
+          <div class="student-reply-view" id="gradeModalStudentText"></div>
+        </div>
+        <div class="form-row-2">
+          <div class="field-item">
+            <label for="gradeModalScore">Ball (0 - 100) <span class="req">*</span></label>
+            <input type="number" id="gradeModalScore" min="0" max="100" required>
+          </div>
+          <div class="field-item">
+            <label for="gradeModalCategory">Xulosa</label>
+            <select id="gradeModalCategory">
+              <option value="A'lo">A'lo (90-100)</option>
+              <option value="Yaxshi">Yaxshi (70-89)</option>
+              <option value="Qoniqarli">Qoniqarli (60-69)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-item">
+          <label for="gradeModalFeedback">O'qituvchi sharhi / izohi</label>
+          <textarea id="gradeModalFeedback" rows="2" placeholder="Topshiriq talab darajasida bajarilgan..."></textarea>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" onclick="closeGradeModal()">Bekor qilish</button>
+          <button type="submit" class="btn btn-success">Bahoni tasdiqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Talaba yangi ariza yuborish modali -->
+  <div class="modal-backdrop hidden" id="appModal">
+    <div class="modal-window">
+      <div class="modal-head">
+        <h3 class="modal-title">📄 Dekanatga ariza yuborish</h3>
+        <button class="modal-x" onclick="closeAppModal()">&times;</button>
+      </div>
+      <form id="appModalForm" class="modal-form-content">
+        <div class="field-item">
+          <label for="appReason">Ariza turi / Sababi <span class="req">*</span></label>
+          <select id="appReason" required>
+            <option value="Salomatligi tufayli (Tibbiy ma'lumotnoma)">Salomatligi tufayli (Tibbiy ma'lumotnoma)</option>
+            <option value="Oilaviy sharoit tufayli">Oilaviy sharoit tufayli</option>
+            <option value="Sport musobaqasi / Konferensiya">Sport musobaqasi / Konferensiya</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="field-item">
+            <label for="appStartDate">Boshlanish sanasi <span class="req">*</span></label>
+            <input type="date" id="appStartDate" required>
+          </div>
+          <div class="field-item">
+            <label for="appEndDate">Tugash sanasi <span class="req">*</span></label>
+            <input type="date" id="appEndDate" required>
+          </div>
+        </div>
+        <div class="field-item">
+          <label for="appDetails">Batafsil tushuntirish</label>
+          <textarea id="appDetails" rows="3" placeholder="Tibbiy ma'lumotnoma № 142/b berilgan..." required></textarea>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" onclick="closeAppModal()">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Dekanatga yuborish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast bildirishnomalari -->
+  <div class="toast-hub" id="toastHub"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
